@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/principal}">
+<body>
+    <main layout:fragment="conteudo" class="max-w-4xl mx-auto px-4 py-10">
+        <div class="flex items-center justify-between mb-6">
+            <h1 class="text-2xl font-bold text-eggplant">Categorias</h1>
+            <a th:href="@{/admin/painelAdmin}" class="text-sm text-plum hover:text-eggplant hover:underline">Voltar</a>
+        </div>
+
+        <div class="flex items-center justify-between mb-4">
+            <div class="flex gap-2 text-sm">
+                <a th:href="@{/admin/categorias}"
+                   th:classappend="${filtroAtivo == null} ? 'bg-eggplant text-white' : 'bg-white text-plum'"
+                   class="px-3 py-1.5 rounded-md border border-olive/50">Todas</a>
+                <a th:href="@{/admin/categorias(ativo=true)}"
+                   th:classappend="${filtroAtivo == true} ? 'bg-eggplant text-white' : 'bg-white text-plum'"
+                   class="px-3 py-1.5 rounded-md border border-olive/50">Ativas</a>
+                <a th:href="@{/admin/categorias(ativo=false)}"
+                   th:classappend="${filtroAtivo == false} ? 'bg-eggplant text-white' : 'bg-white text-plum'"
+                   class="px-3 py-1.5 rounded-md border border-olive/50">Inativas</a>
+            </div>
+            <a th:href="@{/admin/categoria/novo}"
+               class="bg-eggplant hover:bg-plum text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
+                + Nova categoria
+            </a>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-md overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-sage/30 text-plum text-left">
+                    <tr>
+                        <th class="px-4 py-3">Ordem</th>
+                        <th class="px-4 py-3">Nome</th>
+                        <th class="px-4 py-3">Natureza</th>
+                        <th class="px-4 py-3">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="cat : ${categorias.content}" class="border-t border-olive/20 hover:bg-sage/10">
+                        <td class="px-4 py-3 text-taupe" th:text="${cat.ordem}">1</td>
+                        <td class="px-4 py-3 text-taupe" th:text="${cat.nome}">Alimentação</td>
+                        <td class="px-4 py-3 text-taupe" th:text="${cat.natureza}">SAIDA</td>
+                        <td class="px-4 py-3">
+                            <span th:if="${cat.ativo}" class="text-olive font-semibold">Ativa</span>
+                            <span th:unless="${cat.ativo}" class="text-red-600 font-semibold">Inativa</span>
+                        </td>
+                    </tr>
+                    <tr th:if="${categorias.isEmpty()}">
+                        <td colspan="4" class="px-4 py-6 text-center text-taupe">Nenhuma categoria encontrada.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Paginação -->
+        <div class="flex items-center justify-between mt-4 text-sm" th:if="${categorias.totalPages > 1}">
+            <a th:if="${categorias.hasPrevious()}"
+               th:href="@{/admin/categorias(pagina=${categorias.number - 1}, ativo=${filtroAtivo})}"
+               class="text-plum hover:underline">Anterior</a>
+            <span th:unless="${categorias.hasPrevious()}"></span>
+            <span class="text-taupe">Página <span th:text="${categorias.number + 1}"></span>
+                de <span th:text="${categorias.totalPages}"></span></span>
+            <a th:if="${categorias.hasNext()}"
+               th:href="@{/admin/categorias(pagina=${categorias.number + 1}, ativo=${filtroAtivo})}"
+               class="text-plum hover:underline">Próxima</a>
+            <span th:unless="${categorias.hasNext()}"></span>
+        </div>
+    </main>
+</body>
+</html>

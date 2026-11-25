@@ -1,17 +1,24 @@
 package br.edu.ifpb.pweb2.twingopay.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import br.edu.ifpb.pweb2.twingopay.enuns.Natureza;
 import br.edu.ifpb.pweb2.twingopay.exception.DadosInvalidosException;
 import br.edu.ifpb.pweb2.twingopay.exception.UsuarioDuplicadoException;
+import br.edu.ifpb.pweb2.twingopay.model.Categoria;
 import br.edu.ifpb.pweb2.twingopay.model.Correntista;
+import br.edu.ifpb.pweb2.twingopay.repository.CategoriaRepository;
 import br.edu.ifpb.pweb2.twingopay.repository.CorrentistaRepository;
 import jakarta.servlet.http.HttpSession;
 
@@ -22,6 +29,8 @@ public class AdministradorController {
     private PasswordEncoder passwordEncoder;
     @Autowired
     private CorrentistaRepository correntistaRepository;
+    @Autowired
+    private CategoriaRepository categoriaRepository;
 
     @GetMapping("/list")
     public String getList(Model model) {
@@ -38,20 +47,56 @@ public class AdministradorController {
     public String CriarCorrentista(Correntista correntista, RedirectAttributes attr, Model model) {
         correntista.setSenha(passwordEncoder.encode(correntista.getSenha()));
 
-        if (correntista.getUsername() == null || correntista.getUsername().isBlank()) {
+        if (correntista.getNome() == null || correntista.getNome().isBlank()) {
             throw new DadosInvalidosException("Informe o usuário.");
         }
         if (correntista.getSenha() == null || correntista.getSenha().length() < 6) {
             throw new DadosInvalidosException("A senha deve ter pelo menos 6 caracteres.");
         }
-        if (correntistaRepository.existsByUsername(correntista.getUsername())) {
-            throw new UsuarioDuplicadoException("O usuário '" + correntista.getUsername() + "' já está em uso.");
+        if (correntistaRepository.existsByUsername(correntista.getNome())) {
+            throw new UsuarioDuplicadoException("O usuário '" + correntista.getNome() + "' já está em uso.");
         }
 
         correntistaRepository.save(correntista);
         attr.addFlashAttribute("mensagem", "Cadastro efetuado de " + correntista.getNome() + " efetuado.");
         model.addAttribute("correntistas", correntistaRepository.findAll());
         return "redirect:/admin/painelAdmin";
+    }
+
+    @PostMapping("/criarCategoria")
+    public String criaCategoria(Categoria categoria, RedirectAttributes attr, Model model) {
+        String erro = null;
+
+        if (categoria.getNome() == null || categoria.getNome().isBlank()) {
+            erro = "Informe o nome da categoria.";
+        } else if (categoriaRepository.existsByNomeIgnoreCase(categoria.getNome().trim())) {
+            erro = "Já existe uma categoria com o nome '" + categoria.getNome().trim() + "'.";
+        } else if (categoria.getOrdem() == null) {
+            erro = "Informe a ordem de exibição.";
+        } else if (categoria.getNatureza() == null) {
+            erro = "Informe a natureza da categoria.";
+        }
+
+        if (erro != null) {
+            model.addAttribute("erro", erro);
+            model.addAttribute("naturezas", Natureza.values());
+            return "categorias/form";
+        }
+
+        categoria.setNome(categoria.getNome().trim());
+        categoriaRepository.save(categoria);
+
+        attr.addFlashAttribute("mensagem", "Categoria '" + categoria.getNome() + "' cadastrada com sucesso.");
+        return "redirect:/admin/painelAdmin";
+    }
+
+    @GetMapping("/categoria/novo")
+    public String formNovaCategoria(Model model) {
+        Categoria categoria = new Categoria();
+        categoria.setAtivo(true);
+        model.addAttribute("categoria", categoria);
+        model.addAttribute("naturezas", Natureza.values());
+        return "categorias/form";
     }
 
     @GetMapping("/painelAdmin")
@@ -74,6 +119,23 @@ public class AdministradorController {
         }
         model.addAttribute("correntista", new Correntista());
         return "correntistas/form";
+    }
+
+    @GetMapping("/categorias")
+    public String listarCategorias(
+            @RequestParam(value = "ativo", required = false) Boolean ativo,
+            @RequestParam(value = "pagina", defaultValue = "0") int pagina,
+            Model model) {
+
+        PageRequest pageable = PageRequest.of(pagina, 10, Sort.by("ordem").ascending());
+
+        Page<Categoria> categorias = (ativo == null)
+                ? categoriaRepository.findAll(pageable)
+                : categoriaRepository.findByAtivo(ativo, pageable);
+
+        model.addAttribute("categorias", categorias);
+        model.addAttribute("filtroAtivo", ativo);
+        return "categorias/list";
     }
 
 }
