@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
-      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-      layout:decorate="~{layouts/principal}">
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layouts/principal}">
+
 <body>
     <main layout:fragment="conteudo" class="max-w-md mx-auto px-4 py-10">
         <div class="flex items-center justify-between mb-6">
-            <h1 class="text-2xl font-bold text-eggplant">Nova Categoria</h1>
+            <h1 class="text-2xl font-bold text-eggplant" th:text="${editando} ? 'Editar Categoria' : 'Nova Categoria'">
+                Nova Categoria</h1>
             <a th:href="@{/admin/painelAdmin}" class="text-sm text-plum hover:text-eggplant hover:underline">
                 Voltar
             </a>
@@ -14,18 +15,20 @@
         <div class="bg-white rounded-2xl shadow-md p-8">
 
             <div th:if="${erro}"
-                 class="bg-red-50 text-red-700 border border-red-200 text-sm rounded-md px-3 py-2 mb-4 text-center">
+                class="bg-red-50 text-red-700 border border-red-200 text-sm rounded-md px-3 py-2 mb-4 text-center">
                 <span th:text="${erro}">Mensagem de erro</span>
             </div>
 
-            <form th:action="@{/admin/criarCategoria}" th:object="${categoria}" method="post" class="space-y-5">
-
+            <form
+                th:action="${editando} ? @{/admin/categoria/editar/{id}(id=${categoria.id})} : @{/admin/criarCategoria}"
+                th:object="${categoria}" method="post" class="space-y-5">
                 <div>
                     <label for="nome" class="block text-sm font-semibold text-plum mb-1">
                         Nome <span class="text-eggplant"></span>
                     </label>
-                    <input type="text" id="nome" th:field="*{nome}" maxlength="60" placeholder="Ex: Alimentação" required
-                           class="w-full border border-olive/50 rounded-md px-3 py-2 text-sm text-taupe placeholder-taupe/40 focus:outline-none focus:ring-2 focus:ring-eggplant focus:border-eggplant">
+                    <input type="text" id="nome" th:field="*{nome}" maxlength="60" placeholder="Ex: Alimentação"
+                        required
+                        class="w-full border border-olive/50 rounded-md px-3 py-2 text-sm text-taupe placeholder-taupe/40 focus:outline-none focus:ring-2 focus:ring-eggplant focus:border-eggplant">
                     <p class="text-xs text-red-600 mt-1" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}">
                         Erro no nome
                     </p>
@@ -36,7 +39,7 @@
                         Ordem de exibição <span class="text-eggplant"></span>
                     </label>
                     <input type="number" id="ordem" th:field="*{ordem}" min="1" placeholder="Ex: 9" required
-                           class="w-full border border-olive/50 rounded-md px-3 py-2 text-sm text-taupe placeholder-taupe/40 focus:outline-none focus:ring-2 focus:ring-eggplant focus:border-eggplant">
+                        class="w-full border border-olive/50 rounded-md px-3 py-2 text-sm text-taupe placeholder-taupe/40 focus:outline-none focus:ring-2 focus:ring-eggplant focus:border-eggplant">
                     <p class="text-xs text-taupe mt-1">Define a posição nas tabelas e no orçamento.</p>
                     <p class="text-xs text-red-600 mt-1" th:if="${#fields.hasErrors('ordem')}" th:errors="*{ordem}">
                         Erro na ordem
@@ -48,11 +51,12 @@
                         Natureza <span class="text-eggplant"></span>
                     </label>
                     <select id="natureza" th:field="*{natureza}" required
-                            class="w-full border border-olive/50 rounded-md px-3 py-2 text-sm text-taupe focus:outline-none focus:ring-2 focus:ring-eggplant focus:border-eggplant">
+                        class="w-full border border-olive/50 rounded-md px-3 py-2 text-sm text-taupe focus:outline-none focus:ring-2 focus:ring-eggplant focus:border-eggplant">
                         <option value="" disabled selected>Selecione</option>
                         <option th:each="n : ${naturezas}" th:value="${n}" th:text="${n}">ENTRADA</option>
                     </select>
-                    <p class="text-xs text-red-600 mt-1" th:if="${#fields.hasErrors('natureza')}" th:errors="*{natureza}">
+                    <p class="text-xs text-red-600 mt-1" th:if="${#fields.hasErrors('natureza')}"
+                        th:errors="*{natureza}">
                         Erro na natureza
                     </p>
                 </div>
@@ -62,12 +66,12 @@
                     <label for="ativo" class="text-sm font-semibold text-plum">Categoria ativa</label>
                 </div>
 
-                <button type="submit"
-                        class="w-full bg-eggplant hover:bg-plum text-white font-semibold py-2.5 rounded-md transition-colors">
-                    Cadastrar
+                <button type="submit" ...>
+                    <span th:text="${editando} ? 'Salvar alterações' : 'Cadastrar'">Cadastrar</span>
                 </button>
             </form>
         </div>
     </main>
 </body>
+
 </html>

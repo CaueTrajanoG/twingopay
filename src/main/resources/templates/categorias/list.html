@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
-      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-      layout:decorate="~{layouts/principal}">
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layouts/principal}">
+
 <body>
     <main layout:fragment="conteudo" class="max-w-4xl mx-auto px-4 py-10">
         <div class="flex items-center justify-between mb-6">
@@ -12,17 +12,17 @@
         <div class="flex items-center justify-between mb-4">
             <div class="flex gap-2 text-sm">
                 <a th:href="@{/admin/categorias}"
-                   th:classappend="${filtroAtivo == null} ? 'bg-eggplant text-white' : 'bg-white text-plum'"
-                   class="px-3 py-1.5 rounded-md border border-olive/50">Todas</a>
+                    th:classappend="${filtroAtivo == null} ? 'bg-eggplant text-white' : 'bg-white text-plum'"
+                    class="px-3 py-1.5 rounded-md border border-olive/50">Todas</a>
                 <a th:href="@{/admin/categorias(ativo=true)}"
-                   th:classappend="${filtroAtivo == true} ? 'bg-eggplant text-white' : 'bg-white text-plum'"
-                   class="px-3 py-1.5 rounded-md border border-olive/50">Ativas</a>
+                    th:classappend="${filtroAtivo == true} ? 'bg-eggplant text-white' : 'bg-white text-plum'"
+                    class="px-3 py-1.5 rounded-md border border-olive/50">Ativas</a>
                 <a th:href="@{/admin/categorias(ativo=false)}"
-                   th:classappend="${filtroAtivo == false} ? 'bg-eggplant text-white' : 'bg-white text-plum'"
-                   class="px-3 py-1.5 rounded-md border border-olive/50">Inativas</a>
+                    th:classappend="${filtroAtivo == false} ? 'bg-eggplant text-white' : 'bg-white text-plum'"
+                    class="px-3 py-1.5 rounded-md border border-olive/50">Inativas</a>
             </div>
             <a th:href="@{/admin/categoria/novo}"
-               class="bg-eggplant hover:bg-plum text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
+                class="bg-eggplant hover:bg-plum text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
                 + Nova categoria
             </a>
         </div>
@@ -35,6 +35,7 @@
                         <th class="px-4 py-3">Nome</th>
                         <th class="px-4 py-3">Natureza</th>
                         <th class="px-4 py-3">Status</th>
+                        <th class="px-4 py-3 text-right">Ações</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -45,6 +46,12 @@
                         <td class="px-4 py-3">
                             <span th:if="${cat.ativo}" class="text-olive font-semibold">Ativa</span>
                             <span th:unless="${cat.ativo}" class="text-red-600 font-semibold">Inativa</span>
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <a th:href="@{/admin/categoria/editar/{id}(id=${cat.id})}"
+                                class="inline-block text-plum hover:text-eggplant" title="Editar categoria">
+                                ✏️
+                            </a>
                         </td>
                     </tr>
                     <tr th:if="${categorias.isEmpty()}">
@@ -57,16 +64,17 @@
         <!-- Paginação -->
         <div class="flex items-center justify-between mt-4 text-sm" th:if="${categorias.totalPages > 1}">
             <a th:if="${categorias.hasPrevious()}"
-               th:href="@{/admin/categorias(pagina=${categorias.number - 1}, ativo=${filtroAtivo})}"
-               class="text-plum hover:underline">Anterior</a>
+                th:href="@{/admin/categorias(pagina=${categorias.number - 1}, ativo=${filtroAtivo})}"
+                class="text-plum hover:underline">Anterior</a>
             <span th:unless="${categorias.hasPrevious()}"></span>
             <span class="text-taupe">Página <span th:text="${categorias.number + 1}"></span>
                 de <span th:text="${categorias.totalPages}"></span></span>
             <a th:if="${categorias.hasNext()}"
-               th:href="@{/admin/categorias(pagina=${categorias.number + 1}, ativo=${filtroAtivo})}"
-               class="text-plum hover:underline">Próxima</a>
+                th:href="@{/admin/categorias(pagina=${categorias.number + 1}, ativo=${filtroAtivo})}"
+                class="text-plum hover:underline">Próxima</a>
             <span th:unless="${categorias.hasNext()}"></span>
         </div>
     </main>
 </body>
+
 </html>

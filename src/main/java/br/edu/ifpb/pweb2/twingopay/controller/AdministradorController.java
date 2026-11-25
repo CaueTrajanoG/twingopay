@@ -1,5 +1,7 @@
 package br.edu.ifpb.pweb2.twingopay.controller;
 
+import java.util.Optional;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -8,6 +10,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -136,6 +139,61 @@ public class AdministradorController {
         model.addAttribute("categorias", categorias);
         model.addAttribute("filtroAtivo", ativo);
         return "categorias/list";
+    }
+
+    @GetMapping("/categoria/editar/{id}")
+    public String formEditarCategoria(@PathVariable Integer id, Model model, RedirectAttributes attr) {
+        Optional<Categoria> categoria = categoriaRepository.findById(id);
+        if (categoria.isEmpty()) {
+            attr.addFlashAttribute("erro", "Categoria não encontrada.");
+            return "redirect:/admin/categorias";
+        }
+        model.addAttribute("categoria", categoria.get());
+        model.addAttribute("naturezas", Natureza.values());
+        model.addAttribute("editando", true);
+        return "categorias/form";
+    }
+
+    @PostMapping("/categoria/editar/{id}")
+    public String editarCategoria(@PathVariable Integer id, Categoria categoria,
+            RedirectAttributes attr, Model model) {
+        Optional<Categoria> existente = categoriaRepository.findById(id);
+        if (existente.isEmpty()) {
+            attr.addFlashAttribute("erro", "Categoria não encontrada.");
+            return "redirect:/admin/categorias";
+        }
+
+        String erro = null;
+        String nome = categoria.getNome() == null ? "" : categoria.getNome().trim();
+
+        if (nome.isEmpty()) {
+            erro = "Informe o nome da categoria.";
+        } else if (!nome.equalsIgnoreCase(existente.get().getNome())
+                && categoriaRepository.existsByNomeIgnoreCase(nome)) {
+            erro = "Já existe uma categoria com o nome '" + nome + "'.";
+        } else if (categoria.getOrdem() == null) {
+            erro = "Informe a ordem de exibição.";
+        } else if (categoria.getNatureza() == null) {
+            erro = "Informe a natureza da categoria.";
+        }
+
+        if (erro != null) {
+            categoria.setId(id);
+            model.addAttribute("erro", erro);
+            model.addAttribute("naturezas", Natureza.values());
+            model.addAttribute("editando", true);
+            return "categorias/form";
+        }
+
+        Categoria atualizada = existente.get();
+        atualizada.setNome(nome);
+        atualizada.setOrdem(categoria.getOrdem());
+        atualizada.setNatureza(categoria.getNatureza());
+        atualizada.setAtivo(categoria.isAtivo());
+        categoriaRepository.save(atualizada);
+
+        attr.addFlashAttribute("mensagem", "Categoria '" + nome + "' atualizada com sucesso.");
+        return "redirect:/admin/categorias";
     }
 
 }
