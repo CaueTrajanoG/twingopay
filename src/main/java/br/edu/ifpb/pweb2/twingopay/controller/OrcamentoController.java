@@ -21,6 +21,7 @@ import br.edu.ifpb.pweb2.twingopay.model.Transacao;
 import br.edu.ifpb.pweb2.twingopay.repository.CategoriaRepository;
 import br.edu.ifpb.pweb2.twingopay.repository.TransacaoRepository;
 import jakarta.servlet.http.HttpSession;
+import java.util.Comparator;
 
 @Controller
 @RequestMapping("/orcamento")
@@ -48,7 +49,9 @@ public class OrcamentoController {
         }
 
         List<Categoria> categorias = categoriaRepository.findAll();
-        categorias.sort((c1, c2) -> Integer.compare(c1.getOrdem(), c2.getOrdem()));
+        categorias.sort(
+                Comparator.comparing(Categoria::getNatureza)
+                        .thenComparingInt(Categoria::getOrdem));
 
         List<Transacao> transacoes = transacaoRepository.findByConta_Correntista_IdAndDataBetween(
                 correntista.getId(), LocalDate.of(ano, 1, 1), LocalDate.of(ano, 12, 31));
