@@ -1,9 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
     layout:decorate="~{layouts/principal}">
 
 <body>
     <main layout:fragment="conteudo" class="max-w-4xl mx-auto px-4 py-10">
+
         <div class="flex items-center justify-between mb-6">
             <h1 class="text-2xl font-bold text-eggplant">Detalhes da Conta & Extrato</h1>
             <a th:href="@{/correntistas/list}" class="text-sm text-plum hover:text-eggplant hover:underline">
@@ -17,22 +19,24 @@
                     <p class="text-xs uppercase tracking-wide text-taupe/70">Número da conta</p>
                     <p class="text-xl font-bold text-eggplant" th:text="${conta.numero}">0001</p>
                 </div>
+
                 <span th:if="${conta.tipo.name() == 'CARTAO'}"
                     class="text-xs font-semibold bg-sage/30 text-eggplant px-3 py-1 rounded-full">
                     Cartão
                 </span>
+
                 <span th:unless="${conta.tipo.name() == 'CARTAO'}"
                     class="text-xs font-semibold bg-olive/20 text-plum px-3 py-1 rounded-full">
                     Corrente
                 </span>
             </div>
 
-            <!-- Detalhes -->
             <dl class="space-y-4">
                 <div class="flex items-center justify-between">
                     <dt class="text-sm font-semibold text-plum">Descrição</dt>
                     <dd class="text-sm text-taupe" th:text="${conta.descricao}">Descrição da conta</dd>
                 </div>
+
                 <div class="flex items-center justify-between">
                     <dt class="text-sm font-semibold text-plum">Tipo</dt>
                     <dd class="text-sm text-taupe">
@@ -40,17 +44,18 @@
                         <span th:unless="${conta.tipo.name() == 'CARTAO'}">Conta corrente</span>
                     </dd>
                 </div>
+
                 <div th:if="${conta.tipo.name() == 'CARTAO'}" class="flex items-center justify-between">
                     <dt class="text-sm font-semibold text-plum">Dia de fechamento</dt>
                     <dd class="text-sm text-taupe" th:text="${conta.diaFechamento}">10</dd>
                 </div>
+
                 <div class="flex items-center justify-between">
                     <dt class="text-sm font-semibold text-plum">Titular</dt>
                     <dd class="text-sm text-taupe" th:text="${conta.correntista.username}">Nome</dd>
                 </div>
             </dl>
 
-            <!-- Botão de Nova Transação -->
             <div class="flex justify-end pt-4 border-t border-olive/20">
                 <a th:href="@{/transacoes/nova(contaId=${conta.id})}"
                     class="bg-eggplant hover:bg-plum text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
@@ -67,11 +72,13 @@
                     <input type="date" id="dataInicio" name="dataInicio" th:value="${dataInicio}"
                         class="w-full border border-olive/50 rounded-md px-3 py-2 text-sm text-taupe focus:outline-none focus:ring-2 focus:ring-eggplant">
                 </div>
+
                 <div class="flex-1 min-w-[150px]">
                     <label for="dataFim" class="block text-sm font-semibold text-plum mb-1">Data Fim</label>
                     <input type="date" id="dataFim" name="dataFim" th:value="${dataFim}"
                         class="w-full border border-olive/50 rounded-md px-3 py-2 text-sm text-taupe focus:outline-none focus:ring-2 focus:ring-eggplant">
                 </div>
+
                 <div>
                     <button type="submit"
                         class="bg-eggplant hover:bg-plum text-white font-semibold px-5 py-2 rounded-md transition-colors text-sm h-[38px]">
@@ -93,17 +100,18 @@
                         <th class="px-4 py-3 text-center">Ações</th>
                     </tr>
                 </thead>
+
                 <tbody>
-                    <!-- Uma linha por transação -->
-                    <tr th:each="t : ${transacoes}" th:class="'border-b border-olive/20 hover:bg-sage/10'">
+                    <tr th:each="t : ${transacoes}" class="border-b border-olive/20 hover:bg-sage/10">
                         <td class="px-4 py-3 text-taupe" th:text="${t.data}">2026-11-16</td>
+
                         <td class="px-4 py-3">
                             <span class="text-xs font-semibold bg-olive/20 text-plum px-2 py-1 rounded-full"
                                 th:text="${t.categoria?.nome}">Educação</span>
                         </td>
+
                         <td class="px-4 py-3 text-taupe" th:text="${t.descricao}">Curso</td>
 
-                        <!-- Vermelho se for débito, verde se for crédito -->
                         <td th:class="'px-4 py-3 text-right font-medium ' + (${t.movimento.name() == 'DEBITO'} ? 'text-red-600' : 'text-green-600')"
                             th:text="(${t.movimento.name() == 'DEBITO'} ? '- R$ ' : '+ R$ ') + ${#numbers.formatDecimal(t.valor, 1, 'POINT', 2, 'COMMA')}">
                             + R$ 100,00
@@ -115,39 +123,85 @@
                                     th:href="@{/comentarios/transacao/{id}(id=${t.id})}"
                                     th:title="${comentarios[t.id].texto}"
                                     class="text-olive hover:text-eggplant text-base">💬</a>
+
                                 <a th:unless="${comentarios.containsKey(t.id)}"
-                                    th:href="@{/comentarios/transacao/{id}(id=${t.id})}" title="Adicionar comentário"
+                                    th:href="@{/comentarios/transacao/{id}(id=${t.id})}"
+                                    title="Adicionar comentário"
                                     class="text-taupe/50 hover:text-eggplant text-xs font-semibold">+💬</a>
                             </div>
                         </td>
                     </tr>
 
-                    <!-- Mensagem caso não tenha transações -->
-                    <tr th:if="${#lists.isEmpty(transacoes)}">
+                    <tr th:if="${transacoes.isEmpty()}">
                         <td colspan="5" class="px-4 py-6 text-center text-taupe">
                             Nenhuma transação encontrada no período.
                         </td>
                     </tr>
                 </tbody>
+
                 <tfoot class="bg-sage/20 border-t border-olive/30">
                     <tr>
-                        <td colspan="3" class="px-4 py-3 font-bold text-plum text-right">Saldo do período:</td>
+                        <td colspan="3" class="px-4 py-3 font-bold text-plum text-right">
+                            Saldo do período:
+                        </td>
+
                         <td th:class="'px-4 py-3 text-right font-bold ' + (${saldoPeriodo.signum() < 0} ? 'text-red-600' : 'text-eggplant')"
-                            th:text="'R$ ' + ${#numbers.formatDecimal(saldoPeriodo, 1, 'POINT', 2, 'COMMA')}">R$ 0,00
+                            th:text="'R$ ' + ${#numbers.formatDecimal(saldoPeriodo, 1, 'POINT', 2, 'COMMA')}">
+                            R$ 0,00
                         </td>
                         <td></td>
                     </tr>
+
                     <tr>
-                        <td colspan="3" class="px-4 py-2 text-xs text-taupe text-right">Saldo atual da conta:</td>
+                        <td colspan="3" class="px-4 py-2 text-xs text-taupe text-right">
+                            Saldo atual da conta:
+                        </td>
+
                         <td class="px-4 py-2 text-right text-xs text-taupe"
-                            th:text="'R$ ' + ${#numbers.formatDecimal(conta.saldo, 1, 'POINT', 2, 'COMMA')}">R$ 0,00
+                            th:text="'R$ ' + ${#numbers.formatDecimal(conta.saldo, 1, 'POINT', 2, 'COMMA')}">
+                            R$ 0,00
                         </td>
                         <td></td>
                     </tr>
                 </tfoot>
             </table>
+
+            <!-- Paginação -->
+            <div th:if="${totalPaginas > 1}"
+                class="flex flex-wrap items-center justify-between gap-4 px-6 py-4 border-t border-olive/20">
+
+                <span class="text-sm text-taupe">
+                    Página
+                    <strong th:text="${paginaAtual + 1}">1</strong>
+                    de
+                    <strong th:text="${totalPaginas}">2</strong>
+                </span>
+
+                <div class="flex gap-2">
+                    <a th:if="${transacoes.hasPrevious()}"
+                        th:href="@{/correntistas/contas/{id}(id=${conta.id}, pagina=${paginaAtual - 1}, dataInicio=${dataInicio}, dataFim=${dataFim})}"
+                        class="px-4 py-2 rounded-md text-sm font-semibold bg-olive/20 text-plum hover:bg-olive/30">
+                        &larr; Anterior
+                    </a>
+
+                    <span th:unless="${transacoes.hasPrevious()}"
+                        class="px-4 py-2 rounded-md text-sm text-taupe/50 bg-gray-100">
+                        &larr; Anterior
+                    </span>
+
+                    <a th:if="${transacoes.hasNext()}"
+                        th:href="@{/correntistas/contas/{id}(id=${conta.id}, pagina=${paginaAtual + 1}, dataInicio=${dataInicio}, dataFim=${dataFim})}"
+                        class="px-4 py-2 rounded-md text-sm font-semibold bg-eggplant text-white hover:bg-plum">
+                        Próxima &rarr;
+                    </a>
+
+                    <span th:unless="${transacoes.hasNext()}"
+                        class="px-4 py-2 rounded-md text-sm text-taupe/50 bg-gray-100">
+                        Próxima &rarr;
+                    </span>
+                </div>
+            </div>
         </div>
     </main>
 </body>
-
 </html>

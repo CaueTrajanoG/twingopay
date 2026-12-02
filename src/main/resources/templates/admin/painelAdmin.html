@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
     layout:decorate="~{layouts/principal}">
@@ -6,19 +7,21 @@
     <main layout:fragment="conteudo" class="max-w-5xl mx-auto px-4 py-10">
         <div class="flex items-center justify-between mb-6">
             <h1 class="text-2xl font-bold text-eggplant">Painel do Administrador</h1>
+
             <a th:href="@{/admin/correntistas/novo}"
                 class="bg-eggplant hover:bg-plum text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
                 + Cadastrar correntista
             </a>
+
             <a th:href="@{/admin/categoria/novo}"
                 class="bg-eggplant hover:bg-plum text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
                 + Cadastrar categoria
             </a>
+
             <a th:href="@{/admin/categorias}"
                 class="bg-eggplant hover:bg-plum text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
                 + Categorias
             </a>
-
         </div>
 
         <div class="bg-white rounded-2xl shadow-md overflow-hidden">
@@ -32,31 +35,43 @@
                         <th class="px-4 py-3 text-right">Ações</th>
                     </tr>
                 </thead>
+
                 <tbody>
-                    <tr th:each="correntista : ${correntistas}" class="border-b border-olive/20 hover:bg-sage/10">
+                    <tr th:each="correntista : ${correntistas}"
+                        class="border-b border-olive/20 hover:bg-sage/10">
+
                         <td class="px-4 py-3 text-taupe" th:text="${correntista.id}">1</td>
+
                         <td class="px-4 py-3 text-taupe" th:text="${correntista.username}">Usuário</td>
-                        <!--td do nome-->
-                        <td class="px-4 py-3"> <!--Td do papel-->
+
+                        <td class="px-4 py-3">
                             <span th:if="${correntista.admin}"
                                 class="text-xs font-semibold bg-sage/30 text-eggplant px-2 py-1 rounded-full">
                                 Administrador
                             </span>
+
                             <span th:unless="${correntista.admin}" class="text-xs text-taupe">
                                 Correntista
                             </span>
                         </td>
+
                         <td class="px-4 py-3">
-                            <span th:if="${correntista.bloqueado}" class="text-red-600 font-semibold">Bloqueado</span>
-                            <span th:unless="${correntista.bloqueado}" class="text-olive font-semibold">Ativo</span>
+                            <span th:if="${correntista.bloqueado}"
+                                class="text-red-600 font-semibold">Bloqueado</span>
+
+                            <span th:unless="${correntista.bloqueado}"
+                                class="text-olive font-semibold">Ativo</span>
                         </td>
-                        <td class="px-4 py-3 text-right"> <!-- TD de bloquear-->
+
+                        <td class="px-4 py-3 text-right">
                             <form th:unless="${correntista.id == admin.id}"
                                 th:action="@{/admin/correntistas/{id}/bloqueio(id=${correntista.id})}" method="post"
                                 th:data-nome="${correntista.username}"
                                 th:data-acao="${correntista.bloqueado} ? 'desbloqueio' : 'bloqueio'"
                                 onsubmit="return confirm('Confirmar ' + this.dataset.acao + ' de ' + this.dataset.nome + '?');">
-                                <button type="submit" th:text="${correntista.bloqueado} ? 'Desbloquear' : 'Bloquear'"
+
+                                <button type="submit"
+                                    th:text="${correntista.bloqueado} ? 'Desbloquear' : 'Bloquear'"
                                     th:classappend="${correntista.bloqueado} ? 'bg-olive hover:bg-sage' : 'bg-red-600 hover:bg-red-700'"
                                     class="text-white text-xs font-semibold px-3 py-1.5 rounded-md transition-colors">
                                     Bloquear
@@ -64,13 +79,49 @@
                             </form>
                         </td>
                     </tr>
-                    <tr th:if="${#lists.isEmpty(correntistas)}">
+
+                    <tr th:if="${correntistas.isEmpty()}">
                         <td colspan="5" class="px-4 py-6 text-center text-taupe">
                             Nenhum correntista cadastrado.
                         </td>
                     </tr>
                 </tbody>
             </table>
+
+            <div th:if="${totalPaginas > 1}"
+                class="flex items-center justify-between px-4 py-4 border-t border-olive/20">
+
+                <span class="text-sm text-taupe">
+                    Página
+                    <strong th:text="${paginaAtual + 1}">1</strong>
+                    de
+                    <strong th:text="${totalPaginas}">1</strong>
+                </span>
+
+                <div class="flex gap-2">
+                    <a th:if="${correntistas.hasPrevious()}"
+                        th:href="@{/admin/painelAdmin(pagina=${paginaAtual - 1})}"
+                        class="bg-eggplant hover:bg-plum text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
+                        Anterior
+                    </a>
+
+                    <span th:unless="${correntistas.hasPrevious()}"
+                        class="bg-gray-200 text-gray-400 text-sm font-semibold px-4 py-2 rounded-md cursor-not-allowed">
+                        Anterior
+                    </span>
+
+                    <a th:if="${correntistas.hasNext()}"
+                        th:href="@{/admin/painelAdmin(pagina=${paginaAtual + 1})}"
+                        class="bg-eggplant hover:bg-plum text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors">
+                        Próxima
+                    </a>
+
+                    <span th:unless="${correntistas.hasNext()}"
+                        class="bg-gray-200 text-gray-400 text-sm font-semibold px-4 py-2 rounded-md cursor-not-allowed">
+                        Próxima
+                    </span>
+                </div>
+            </div>
         </div>
     </main>
 </body>
