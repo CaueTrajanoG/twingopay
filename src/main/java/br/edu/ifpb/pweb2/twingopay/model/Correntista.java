@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -28,16 +29,21 @@ public class Correntista {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(unique = true, nullable = false) // não permite duplicidade
+    @NotBlank(message = "Informe o usuário.")
+    @Size(min = 3, max = 30, message = "O usuário deve ter entre 3 e 30 caracteres.")
+    @Column(unique = true, nullable = false)
     private String username;
 
-    @NotBlank
+    @NotBlank(message = "Informe a senha.")
+    @Size(min = 6, message = "A senha deve ter pelo menos 6 caracteres.")
     private String senha;
-    private boolean admin;
 
     public Integer getId() {
         return this.id;
     }
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean bloqueado;
 
     public String getNome() {
         return this.username;
@@ -55,6 +61,19 @@ public class Correntista {
         return this.admin;
     }
 
+    public boolean isBloqueado() {
+        return this.bloqueado;
+    }
+
+    public void setBloqueado(boolean block) {
+        this.bloqueado = block;
+    }
+
+    public String getUsername() {
+        return this.username;
+    }
+
     @OneToMany(mappedBy = "correntista", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Conta> contas;
+
 }

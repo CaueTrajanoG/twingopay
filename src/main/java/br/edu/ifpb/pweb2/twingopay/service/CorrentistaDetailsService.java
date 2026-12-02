@@ -25,6 +25,7 @@ public class CorrentistaDetailsService implements UserDetailsService {
         return User.withUsername(c.getNome())
                 .password(c.getSenha())
                 .roles(c.isAdmin() ? "ADMIN" : "USER")
+                .accountLocked(c.isBloqueado()) // pran deixar usuarios bloqueados acessar o role
                 .build();
     }
 }

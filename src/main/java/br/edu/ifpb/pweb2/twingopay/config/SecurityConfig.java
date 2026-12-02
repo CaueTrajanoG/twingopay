@@ -2,6 +2,7 @@ package br.edu.ifpb.pweb2.twingopay.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -23,6 +24,10 @@ public class SecurityConfig {
                         .loginPage("/login")
                         .passwordParameter("senha")
                         .successHandler(successHandler)
+                        .failureHandler((req, res, ex) -> {
+                            String destino = (ex instanceof LockedException) ? "/login?bloqueado" : "/login?error";
+                            res.sendRedirect(req.getContextPath() + destino);
+                        })
                         .permitAll())
                 .logout(l -> l
                         .logoutRequestMatcher(req -> "/logout".equals(req.getServletPath()))

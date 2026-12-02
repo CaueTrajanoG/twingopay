@@ -15,11 +15,17 @@
             class="bg-sage/20 text-plum border border-sage text-sm rounded-md px-4 py-3 mb-6 text-center">
             <span th:text="${mensagem}"></span>
         </div>
-        <div th:if="${param.error}" class="bg-red-50 text-red-700 border border-red-200 text-sm rounded-md px-4 py-3 mb-6 text-center">
+        <div th:if="${param.error}"
+            class="bg-red-50 text-red-700 border border-red-200 text-sm rounded-md px-4 py-3 mb-6 text-center">
             Usuário ou senha incorretos.
         </div>
-        <div th:if="${param.logout}" class="bg-sage/20 text-plum border border-sage text-sm rounded-md px-4 py-3 mb-6 text-center">
+        <div th:if="${param.logout}"
+            class="bg-sage/20 text-plum border border-sage text-sm rounded-md px-4 py-3 mb-6 text-center">
             Você saiu da conta.
+        </div>
+        <div th:if="${param.bloqueado}"
+            class="bg-red-50 text-red-700 border border-red-200 text-sm rounded-md px-4 py-3 mb-6 text-center">
+            Seu acesso foi bloqueado. Procure o administrador.
         </div>
 
         <form th:action="@{/login}" method="post" class="space-y-5">

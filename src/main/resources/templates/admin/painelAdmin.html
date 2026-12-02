@@ -28,13 +28,16 @@
                         <th class="px-4 py-3">ID</th>
                         <th class="px-4 py-3">Usuário</th>
                         <th class="px-4 py-3">Papel</th>
+                        <th class="px-4 py-3">Status</th>
+                        <th class="px-4 py-3 text-right">Ações</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr th:each="correntista : ${correntistas}" class="border-b border-olive/20 hover:bg-sage/10">
                         <td class="px-4 py-3 text-taupe" th:text="${correntista.id}">1</td>
                         <td class="px-4 py-3 text-taupe" th:text="${correntista.username}">Usuário</td>
-                        <td class="px-4 py-3">
+                        <!--td do nome-->
+                        <td class="px-4 py-3"> <!--Td do papel-->
                             <span th:if="${correntista.admin}"
                                 class="text-xs font-semibold bg-sage/30 text-eggplant px-2 py-1 rounded-full">
                                 Administrador
@@ -43,9 +46,26 @@
                                 Correntista
                             </span>
                         </td>
+                        <td class="px-4 py-3">
+                            <span th:if="${correntista.bloqueado}" class="text-red-600 font-semibold">Bloqueado</span>
+                            <span th:unless="${correntista.bloqueado}" class="text-olive font-semibold">Ativo</span>
+                        </td>
+                        <td class="px-4 py-3 text-right"> <!-- TD de bloquear-->
+                            <form th:unless="${correntista.id == admin.id}"
+                                th:action="@{/admin/correntistas/{id}/bloqueio(id=${correntista.id})}" method="post"
+                                th:data-nome="${correntista.username}"
+                                th:data-acao="${correntista.bloqueado} ? 'desbloqueio' : 'bloqueio'"
+                                onsubmit="return confirm('Confirmar ' + this.dataset.acao + ' de ' + this.dataset.nome + '?');">
+                                <button type="submit" th:text="${correntista.bloqueado} ? 'Desbloquear' : 'Bloquear'"
+                                    th:classappend="${correntista.bloqueado} ? 'bg-olive hover:bg-sage' : 'bg-red-600 hover:bg-red-700'"
+                                    class="text-white text-xs font-semibold px-3 py-1.5 rounded-md transition-colors">
+                                    Bloquear
+                                </button>
+                            </form>
+                        </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(correntistas)}">
-                        <td colspan="3" class="px-4 py-6 text-center text-taupe">
+                        <td colspan="5" class="px-4 py-6 text-center text-taupe">
                             Nenhum correntista cadastrado.
                         </td>
                     </tr>

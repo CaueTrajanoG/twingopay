@@ -196,4 +196,29 @@ public class AdministradorController {
         return "redirect:/admin/categorias";
     }
 
+    @PostMapping("/correntistas/{id}/bloqueio")
+    public String alternarBloqueio(@PathVariable Integer id, HttpSession session, RedirectAttributes attr) {
+        Correntista admin = (Correntista) session.getAttribute("correntistaLogado");
+
+        Optional<Correntista> opt = correntistaRepository.findById(id);
+        if (opt.isEmpty()) {
+            attr.addFlashAttribute("mensagem", "Correntista não encontrado.");
+            return "redirect:/admin/painelAdmin";
+        }
+
+        Correntista c = opt.get();
+
+        if (admin != null && c.getId().equals(admin.getId())) {
+            attr.addFlashAttribute("mensagem", "Você não pode bloquear a si mesmo.");
+            return "redirect:/admin/painelAdmin";
+        }
+
+        c.setBloqueado(!c.isBloqueado());
+        correntistaRepository.save(c);
+
+        attr.addFlashAttribute("mensagem", "Correntista '" + c.getUsername() + "' "
+                + (c.isBloqueado() ? "bloqueado" : "desbloqueado") + " com sucesso.");
+        return "redirect:/admin/painelAdmin";
+    }
+
 }
