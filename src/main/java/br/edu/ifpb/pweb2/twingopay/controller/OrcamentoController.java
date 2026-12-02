@@ -2,10 +2,13 @@ package br.edu.ifpb.pweb2.twingopay.controller;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -77,6 +80,17 @@ public class OrcamentoController {
             linha[mes] = linha[mes].add(v);
             linha[12] = linha[12].add(v);
         }
+        int anoAtual = LocalDate.now().getYear();
+        List<Integer> anos = new ArrayList<>(IntStream.rangeClosed(anoAtual - 5, anoAtual + 1).boxed().toList());
+        if (!anos.contains(ano)) {
+            anos.add(ano);
+            Collections.sort(anos);
+        }
+        model.addAttribute("anos", anos);
+
+        // esconde categorias desativadas que não têm nenhum valor no ano
+        categorias.removeIf(c -> !c.isAtivo()
+                && Arrays.stream(valores.get(c.getId())).allMatch(v -> v.signum() == 0));
 
         model.addAttribute("categorias", categorias);
         model.addAttribute("valores", valores);

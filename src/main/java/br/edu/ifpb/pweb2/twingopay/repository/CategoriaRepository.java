@@ -1,5 +1,7 @@
 package br.edu.ifpb.pweb2.twingopay.repository;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,4 +13,5 @@ public interface CategoriaRepository extends JpaRepository<Categoria, Integer> {
 
     Page<Categoria> findByAtivo(boolean ativo, Pageable pageable);
 
+    List<Categoria> findByAtivoTrueOrderByNomeAsc();
 }

@@ -95,8 +95,7 @@
                 </thead>
                 <tbody>
                     <!-- Uma linha por transação -->
-                    <tr th:each="t : ${transacoes}" 
-                    th:class="'border-b border-olive/20 hover:bg-sage/10'">
+                    <tr th:each="t : ${transacoes}" th:class="'border-b border-olive/20 hover:bg-sage/10'">
                         <td class="px-4 py-3 text-taupe" th:text="${t.data}">2026-11-16</td>
                         <td class="px-4 py-3">
                             <span class="text-xs font-semibold bg-olive/20 text-plum px-2 py-1 rounded-full"
@@ -112,12 +111,13 @@
 
                         <td class="px-4 py-3">
                             <div class="flex justify-center items-center gap-2">
-                                <a th:href="@{/transacoes/editar/{id}(id=${t.id})}"
-                                    class="text-olive hover:text-eggplant" title="Editar">✏️</a>
                                 <a th:if="${comentarios.containsKey(t.id)}"
                                     th:href="@{/comentarios/transacao/{id}(id=${t.id})}"
-                                    class="text-olive hover:text-eggplant text-base"
-                                    title="Visualizar comentário">💬</a>
+                                    th:title="${comentarios[t.id].texto}"
+                                    class="text-olive hover:text-eggplant text-base">💬</a>
+                                <a th:unless="${comentarios.containsKey(t.id)}"
+                                    th:href="@{/comentarios/transacao/{id}(id=${t.id})}" title="Adicionar comentário"
+                                    class="text-taupe/50 hover:text-eggplant text-xs font-semibold">+💬</a>
                             </div>
                         </td>
                     </tr>
@@ -131,8 +131,15 @@
                 </tbody>
                 <tfoot class="bg-sage/20 border-t border-olive/30">
                     <tr>
-                        <td colspan="3" class="px-4 py-3 font-bold text-plum text-right">Saldo Final:</td>
-                        <td class="px-4 py-3 text-right font-bold text-eggplant"
+                        <td colspan="3" class="px-4 py-3 font-bold text-plum text-right">Saldo do período:</td>
+                        <td th:class="'px-4 py-3 text-right font-bold ' + (${saldoPeriodo.signum() < 0} ? 'text-red-600' : 'text-eggplant')"
+                            th:text="'R$ ' + ${#numbers.formatDecimal(saldoPeriodo, 1, 'POINT', 2, 'COMMA')}">R$ 0,00
+                        </td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" class="px-4 py-2 text-xs text-taupe text-right">Saldo atual da conta:</td>
+                        <td class="px-4 py-2 text-right text-xs text-taupe"
                             th:text="'R$ ' + ${#numbers.formatDecimal(conta.saldo, 1, 'POINT', 2, 'COMMA')}">R$ 0,00
                         </td>
                         <td></td>

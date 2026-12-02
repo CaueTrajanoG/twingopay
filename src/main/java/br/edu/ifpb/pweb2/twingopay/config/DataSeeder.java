@@ -42,20 +42,37 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void criarCategorias() {
-        if (categoriaRepo.count() > 0) {
-            return;
-        }
+        // ENTRADA
         criar("Salário", Natureza.ENTRADA, 1);
-        criar("Alimentação", Natureza.SAIDA, 2);
-        criar("Moradia", Natureza.SAIDA, 3);
-        criar("Transporte", Natureza.SAIDA, 4);
-        criar("Educação", Natureza.SAIDA, 5);
-        criar("Lazer", Natureza.SAIDA, 6);
-        criar("Saúde", Natureza.SAIDA, 7);
-        criar("Investimentos", Natureza.INVESTIMENTO, 8);
+        criar("Cashback", Natureza.ENTRADA, 2);
+        criar("Resgate Investimento", Natureza.ENTRADA, 3);
+        criar("Outras Entradas", Natureza.ENTRADA, 4);
+        // SAÍDA
+        criar("Saúde e Remédios", Natureza.SAIDA, 1);
+        criar("Academia e Personal", Natureza.SAIDA, 2);
+        criar("Carros e Uber", Natureza.SAIDA, 3);
+        criar("Educação e Cursos", Natureza.SAIDA, 4);
+        criar("Lazer e Turismo", Natureza.SAIDA, 5);
+        criar("Condomínio", Natureza.SAIDA, 6);
+        criar("Energia", Natureza.SAIDA, 7);
+        criar("Celular", Natureza.SAIDA, 8);
+        criar("Internet", Natureza.SAIDA, 9);
+        criar("Itens Pessoais", Natureza.SAIDA, 10);
+        criar("Feira", Natureza.SAIDA, 11);
+        criar("Casa", Natureza.SAIDA, 12);
+        criar("Impostos", Natureza.SAIDA, 13);
+        criar("Outros gastos", Natureza.SAIDA, 14);
+        // INVESTIMENTO
+        criar("Aporte Renda Fixa", Natureza.INVESTIMENTO, 1);
+        criar("Aporte Renda Variável", Natureza.INVESTIMENTO, 2);
+        criar("Aporte Reserva Emergência", Natureza.INVESTIMENTO, 3);
+        criar("Aporte Previdência", Natureza.INVESTIMENTO, 4);
     }
 
     private void criar(String nome, Natureza natureza, int ordem) {
+        if (categoriaRepo.existsByNomeIgnoreCase(nome)) {
+            return; // já existe: não duplica
+        }
         Categoria cat = new Categoria();
         cat.setNome(nome);
         cat.setNatureza(natureza);

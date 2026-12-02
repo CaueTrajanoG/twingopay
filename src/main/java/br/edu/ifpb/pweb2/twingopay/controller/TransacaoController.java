@@ -1,5 +1,7 @@
 package br.edu.ifpb.pweb2.twingopay.controller;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import br.edu.ifpb.pweb2.twingopay.enuns.Movimento;
 import br.edu.ifpb.pweb2.twingopay.exception.DadosInvalidosException;
+import br.edu.ifpb.pweb2.twingopay.model.Categoria;
 import br.edu.ifpb.pweb2.twingopay.model.Conta;
 import br.edu.ifpb.pweb2.twingopay.model.Transacao;
 import br.edu.ifpb.pweb2.twingopay.repository.CategoriaRepository;
@@ -55,7 +58,7 @@ public class TransacaoController {
 
         model.addAttribute("transacao", transacao);
         model.addAttribute("conta", contaOpt.get());
-        model.addAttribute("categorias", categoriaRepository.findAll());
+        model.addAttribute("categorias", categoriasParaFormulario(transacao));
         model.addAttribute("movimentos", Movimento.values());
 
         return "transacoes/form";
@@ -73,7 +76,7 @@ public class TransacaoController {
 
         if (result.hasErrors()) {
             model.addAttribute("conta", conta);
-            model.addAttribute("categorias", categoriaRepository.findAll());
+            model.addAttribute("categorias", categoriasParaFormulario(transacao));
             model.addAttribute("movimentos", Movimento.values());
             return "transacoes/form";
         }
@@ -102,10 +105,19 @@ public class TransacaoController {
 
         model.addAttribute("transacao", transacao);
         model.addAttribute("conta", transacao.getConta());
-        model.addAttribute("categorias", categoriaRepository.findAll());
+        model.addAttribute("categorias", categoriasParaFormulario(transacao));
         model.addAttribute("movimentos", Movimento.values());
 
         return "transacoes/form";
     }
 
+    private List<Categoria> categoriasParaFormulario(Transacao transacao) {
+        List<Categoria> categorias = new ArrayList<>(categoriaRepository.findByAtivoTrueOrderByNomeAsc());
+        Categoria atual = transacao.getCategoria();
+        if (atual != null && atual.getId() != null
+                && categorias.stream().noneMatch(c -> c.getId().equals(atual.getId()))) {
+            categoriaRepository.findById(atual.getId()).ifPresent(categorias::add);
+        }
+        return categorias;
+    }
 }

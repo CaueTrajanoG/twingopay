@@ -1,5 +1,6 @@
 package br.edu.ifpb.pweb2.twingopay.controller;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.HashMap;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import br.edu.ifpb.pweb2.twingopay.enuns.Movimento;
 import br.edu.ifpb.pweb2.twingopay.exception.AcessoNegadoException;
 import br.edu.ifpb.pweb2.twingopay.exception.RecursoNaoEncontradoException;
 import br.edu.ifpb.pweb2.twingopay.model.Comentario;
@@ -99,6 +101,16 @@ public class CorrentistaController {
             YearMonth mesAtual = YearMonth.now();
             dataInicio = mesAtual.atDay(1);
             dataFim = mesAtual.atEndOfMonth();
+        } else if (dataFim == null) {
+            dataFim = YearMonth.from(dataInicio).atEndOfMonth(); // só início: até o fim daquele mês
+        } else if (dataInicio == null) {
+            dataInicio = YearMonth.from(dataFim).atDay(1); // só fim: desde o começo daquele mês
+        }
+
+        if (dataInicio.isAfter(dataFim)) { // datas invertidas, ele desinverte
+            LocalDate tmp = dataInicio;
+            dataInicio = dataFim;
+            dataFim = tmp;
         }
 
         LocalDate inicioFiltro = dataInicio;
@@ -113,6 +125,11 @@ public class CorrentistaController {
                             && !t.getData().isAfter(fimFiltro))
                     .collect(Collectors.toList());
         }
+
+        BigDecimal saldoPeriodo = transacoesFiltradas.stream()
+                .map(t -> t.getMovimento() == Movimento.DEBITO ? t.getValor().negate() : t.getValor())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        model.addAttribute("saldoPeriodo", saldoPeriodo);
 
         Map<Integer, Comentario> comentarios = new HashMap<>();
 
