@@ -1,27 +1,45 @@
+
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+    xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
     layout:decorate="~{layouts/principal}">
 
 <body>
     <main layout:fragment="conteudo" class="max-w-7xl mx-auto px-4 py-10">
+
+        <!-- Cabeçalho -->
         <div class="flex items-center justify-between mb-6">
             <div>
                 <h1 class="text-2xl font-bold text-eggplant">Orçamento Anual</h1>
-                <p class="text-sm text-taupe">Visão consolidada de receitas e despesas por categoria e mês.</p>
+                <p class="text-sm text-taupe">
+                    Visão consolidada de receitas e despesas por categoria e mês.
+                </p>
             </div>
-            <a th:href="@{/correntistas/list}" class="text-sm text-plum hover:text-eggplant hover:underline">
+
+            <a th:href="@{/correntistas/list}"
+                class="text-sm text-plum hover:text-eggplant hover:underline">
                 &larr; Voltar às contas
             </a>
         </div>
 
+        <!-- Seleção do ano -->
         <div class="bg-white rounded-2xl shadow-md p-6 mb-8 flex items-center justify-between">
             <form method="get" class="flex items-center gap-4">
-                <label for="ano" class="text-sm font-semibold text-plum">Ano de Referência:</label>
+                <label for="ano" class="text-sm font-semibold text-plum">
+                    Ano de Referência:
+                </label>
+
                 <select id="ano" name="ano"
                     class="border border-olive/50 rounded-md px-3 py-1.5 text-sm text-taupe focus:ring-2 focus:ring-eggplant">
-                    <option th:each="a : ${anos}" th:value="${a}" th:text="${a}" th:selected="${a == anoSelecionado}">
-                        2026</option>
+
+                    <option th:each="a : ${anos}"
+                        th:value="${a}"
+                        th:text="${a}"
+                        th:selected="${a == anoSelecionado}">
+                        2026
+                    </option>
                 </select>
+
                 <button type="submit"
                     class="bg-eggplant hover:bg-plum text-white text-sm font-semibold px-4 py-1.5 rounded-md transition-colors">
                     Alterar Ano
@@ -29,7 +47,7 @@
             </form>
         </div>
 
-
+        <!-- Tabela do orçamento anual -->
         <div class="bg-white rounded-2xl shadow-md overflow-x-auto">
             <table class="w-full text-xs text-left whitespace-nowrap">
                 <thead class="bg-plum text-white">
@@ -50,21 +68,28 @@
                         <th class="px-3 py-3 text-right">Total</th>
                     </tr>
                 </thead>
+
                 <tbody>
-                    <tr th:each="cat : ${categorias}" class="border-b border-olive/20 hover:bg-sage/10">
-                        <td class="px-3 py-2.5 font-medium text-eggplant" th:text="${cat.nome}">Alimentação</td>
+                    <tr th:each="cat : ${categorias}"
+                        class="border-b border-olive/20 hover:bg-sage/10">
+
+                        <td class="px-3 py-2.5 font-medium text-eggplant"
+                            th:text="${cat.nome}">
+                            Alimentação
+                        </td>
 
                         <td th:each="m : ${#numbers.sequence(0, 11)}"
                             th:class="'px-3 py-2.5 text-center ' + (${valores[cat.id][m].signum() < 0} ? 'text-red-600' : 'text-taupe')"
-                            th:text="'R$ ' + ${#numbers.formatDecimal(valores[cat.id][m], 1, 'POINT', 2, 'COMMA')}">R$
-                            0,00</td>
+                            th:text="'R$ ' + ${#numbers.formatDecimal(valores[cat.id][m], 1, 'POINT', 2, 'COMMA')}">
+                            R$ 0,00
+                        </td>
 
                         <td class="px-3 py-2.5 text-right font-bold text-plum"
-                            th:text="'R$ ' + ${#numbers.formatDecimal(valores[cat.id][12], 1, 'POINT', 2, 'COMMA')}">R$
-                            0,00</td>
+                            th:text="'R$ ' + ${#numbers.formatDecimal(valores[cat.id][12], 1, 'POINT', 2, 'COMMA')}">
+                            R$ 0,00
+                        </td>
                     </tr>
 
-                    <!-- se não houver categorias -->
                     <tr th:if="${#lists.isEmpty(categorias)}">
                         <td colspan="14" class="px-4 py-6 text-center text-taupe">
                             Nenhuma categoria cadastrada no sistema.
@@ -73,7 +98,128 @@
                 </tbody>
             </table>
         </div>
+
+        <!-- Gráfico do orçamento anual - UC09 -->
+        <div class="bg-white rounded-2xl shadow-md p-6 mt-8">
+
+            <div class="mb-6">
+                <h2 class="text-xl font-bold text-eggplant">
+                    Gráfico do Orçamento Anual
+                </h2>
+
+                <p class="text-sm text-taupe mt-1">
+                    Acompanhe a evolução mensal dos valores por categoria em
+                    <span th:text="${anoSelecionado}">2026</span>.
+                </p>
+            </div>
+
+            <div class="relative w-full" style="height: 400px;">
+                <canvas id="graficoOrcamento"></canvas>
+            </div>
+        </div>
+
+        <!-- Biblioteca Chart.js -->
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+        <script th:inline="javascript">
+            const categorias = /*[[${dadosGrafico}]]*/ [];
+
+            const meses = [
+                'Janeiro', 'Fevereiro', 'Março', 'Abril',
+                'Maio', 'Junho', 'Julho', 'Agosto',
+                'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+            ];
+
+            const cores = [
+                '#4F364A', '#A3C68C', '#E07A5F', '#52796F',
+                '#F2CC8F', '#6C63A8', '#D66BA0', '#457B9D',
+                '#BC6C25', '#606C38', '#9C6644', '#5E6472'
+            ];
+
+            // Cria uma linha para cada categoria
+            const conjuntos = categorias.map((categoria, indice) => ({
+                label: categoria.nome,
+                data: categoria.valores,
+                borderColor: cores[indice % cores.length],
+                backgroundColor: cores[indice % cores.length],
+                borderWidth: 2,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                tension: 0.3,
+                fill: false
+            }));
+
+            const contexto = document.getElementById('graficoOrcamento');
+
+            new Chart(contexto, {
+                type: 'line',
+
+                data: {
+                    labels: meses,
+                    datasets: conjuntos
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+
+                        tooltip: {
+                            callbacks: {
+                                label: function(contexto) {
+                                    const valor = contexto.parsed.y;
+
+                                    return contexto.dataset.label + ': ' +
+                                        valor.toLocaleString('pt-BR', {
+                                            style: 'currency',
+                                            currency: 'BRL'
+                                        });
+                                }
+                            }
+                        }
+                    },
+
+                    scales: {
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Valor (R$)'
+                            },
+
+                            ticks: {
+                                callback: function(valor) {
+                                    return valor.toLocaleString('pt-BR', {
+                                        style: 'currency',
+                                        currency: 'BRL'
+                                    });
+                                }
+                            }
+                        },
+
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Meses'
+                            }
+                        }
+                    }
+                }
+            });
+        </script>
+
     </main>
 </body>
-
 </html>
