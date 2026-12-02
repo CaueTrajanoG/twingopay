@@ -9,6 +9,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,6 +25,7 @@ import br.edu.ifpb.pweb2.twingopay.model.Correntista;
 import br.edu.ifpb.pweb2.twingopay.repository.CategoriaRepository;
 import br.edu.ifpb.pweb2.twingopay.repository.CorrentistaRepository;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 
 @Controller
 @RequestMapping("/admin")
@@ -47,50 +49,45 @@ public class AdministradorController {
     }
 
     @PostMapping("/criarCorrentista")
-    public String CriarCorrentista(Correntista correntista, RedirectAttributes attr, Model model) {
+    public String criarCorrentista(@Valid Correntista correntista, BindingResult result,
+            @RequestParam(value = "confirmarSenha", required = false) String confirmarSenha,
+            RedirectAttributes attr) {
+
+        if (correntista.getUsername() != null && correntistaRepository.existsByUsername(correntista.getUsername())) {
+            result.rejectValue("username", "duplicado", "Este usuário já está em uso.");
+        }
+        if (correntista.getSenha() != null && !correntista.getSenha().equals(confirmarSenha)) {
+            result.rejectValue("senha", "confirmacao", "As senhas não coincidem.");
+        }
+
+        if (result.hasErrors()) {
+            return "correntistas/form";
+        }
+
         correntista.setSenha(passwordEncoder.encode(correntista.getSenha()));
-
-        if (correntista.getNome() == null || correntista.getNome().isBlank()) {
-            throw new DadosInvalidosException("Informe o usuário.");
-        }
-        if (correntista.getSenha() == null || correntista.getSenha().length() < 6) {
-            throw new DadosInvalidosException("A senha deve ter pelo menos 6 caracteres.");
-        }
-        if (correntistaRepository.existsByUsername(correntista.getNome())) {
-            throw new UsuarioDuplicadoException("O usuário '" + correntista.getNome() + "' já está em uso.");
-        }
-
         correntistaRepository.save(correntista);
-        attr.addFlashAttribute("mensagem", "Cadastro efetuado de " + correntista.getNome() + " efetuado.");
-        model.addAttribute("correntistas", correntistaRepository.findAll());
+        attr.addFlashAttribute("mensagem", "Correntista '" + correntista.getUsername() + "' cadastrado com sucesso.");
         return "redirect:/admin/painelAdmin";
     }
 
     @PostMapping("/criarCategoria")
-    public String criaCategoria(Categoria categoria, RedirectAttributes attr, Model model) {
-        String erro = null;
+    public String criaCategoria(@Valid Categoria categoria, BindingResult result,
+            RedirectAttributes attr, Model model) {
 
-        if (categoria.getNome() == null || categoria.getNome().isBlank()) {
-            erro = "Informe o nome da categoria.";
-        } else if (categoriaRepository.existsByNomeIgnoreCase(categoria.getNome().trim())) {
-            erro = "Já existe uma categoria com o nome '" + categoria.getNome().trim() + "'.";
-        } else if (categoria.getOrdem() == null) {
-            erro = "Informe a ordem de exibição.";
-        } else if (categoria.getNatureza() == null) {
-            erro = "Informe a natureza da categoria.";
+        if (categoria.getNome() != null
+                && categoriaRepository.existsByNomeIgnoreCase(categoria.getNome().trim())) {
+            result.rejectValue("nome", "duplicado", "Já existe uma categoria com esse nome.");
         }
 
-        if (erro != null) {
-            model.addAttribute("erro", erro);
+        if (result.hasErrors()) {
             model.addAttribute("naturezas", Natureza.values());
             return "categorias/form";
         }
 
         categoria.setNome(categoria.getNome().trim());
         categoriaRepository.save(categoria);
-
         attr.addFlashAttribute("mensagem", "Categoria '" + categoria.getNome() + "' cadastrada com sucesso.");
-        return "redirect:/admin/painelAdmin";
+        return "redirect:/admin/categorias";
     }
 
     @GetMapping("/categoria/novo")
@@ -155,31 +152,23 @@ public class AdministradorController {
     }
 
     @PostMapping("/categoria/editar/{id}")
-    public String editarCategoria(@PathVariable Integer id, Categoria categoria,
+    public String editarCategoria(@PathVariable Integer id, @Valid Categoria categoria, BindingResult result,
             RedirectAttributes attr, Model model) {
+
         Optional<Categoria> existente = categoriaRepository.findById(id);
         if (existente.isEmpty()) {
-            attr.addFlashAttribute("erro", "Categoria não encontrada.");
+            attr.addFlashAttribute("mensagem", "Categoria não encontrada.");
             return "redirect:/admin/categorias";
         }
 
-        String erro = null;
         String nome = categoria.getNome() == null ? "" : categoria.getNome().trim();
-
-        if (nome.isEmpty()) {
-            erro = "Informe o nome da categoria.";
-        } else if (!nome.equalsIgnoreCase(existente.get().getNome())
+        if (!nome.isEmpty() && !nome.equalsIgnoreCase(existente.get().getNome())
                 && categoriaRepository.existsByNomeIgnoreCase(nome)) {
-            erro = "Já existe uma categoria com o nome '" + nome + "'.";
-        } else if (categoria.getOrdem() == null) {
-            erro = "Informe a ordem de exibição.";
-        } else if (categoria.getNatureza() == null) {
-            erro = "Informe a natureza da categoria.";
+            result.rejectValue("nome", "duplicado", "Já existe uma categoria com esse nome.");
         }
 
-        if (erro != null) {
+        if (result.hasErrors()) {
             categoria.setId(id);
-            model.addAttribute("erro", erro);
             model.addAttribute("naturezas", Natureza.values());
             model.addAttribute("editando", true);
             return "categorias/form";

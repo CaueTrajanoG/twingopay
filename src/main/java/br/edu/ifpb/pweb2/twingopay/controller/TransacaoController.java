@@ -5,6 +5,7 @@ import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,6 +21,7 @@ import br.edu.ifpb.pweb2.twingopay.repository.CategoriaRepository;
 import br.edu.ifpb.pweb2.twingopay.repository.ContaRepository;
 import br.edu.ifpb.pweb2.twingopay.repository.TransacaoRepository;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 
 @Controller
 @RequestMapping("/transacoes")
@@ -60,16 +62,26 @@ public class TransacaoController {
     }
 
     @PostMapping("/salvar")
-    public String salvarTransacao(Transacao transacao, RedirectAttributes redirectAttributes) {
-        if (transacao.getValor() == null || transacao.getValor().signum() <= 0) {
-            throw new DadosInvalidosException("O valor da transação deve ser maior que zero.");
+    public String salvarTransacao(@Valid Transacao transacao, BindingResult result,
+            Model model, RedirectAttributes redirectAttributes) {
+
+        Integer contaId = transacao.getConta() != null ? transacao.getConta().getId() : null;
+        Conta conta = (contaId == null) ? null : contaRepository.findById(contaId).orElse(null);
+        if (conta == null) {
+            return "redirect:/correntistas/list";
         }
-        if (transacao.getData() == null) {
-            throw new DadosInvalidosException("Informe a data da transação.");
+
+        if (result.hasErrors()) {
+            model.addAttribute("conta", conta);
+            model.addAttribute("categorias", categoriaRepository.findAll());
+            model.addAttribute("movimentos", Movimento.values());
+            return "transacoes/form";
         }
+
+        transacao.setConta(conta);
         transacaoRepository.save(transacao);
         redirectAttributes.addFlashAttribute("mensagem", "Transação salva!");
-        return "redirect:/correntistas/contas/" + transacao.getConta().getId();
+        return "redirect:/correntistas/contas/" + conta.getId();
     }
 
     @GetMapping("/editar/{id}")

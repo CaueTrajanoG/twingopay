@@ -22,24 +22,29 @@
 
                 <div>
                     <label for="data" class="block text-sm font-semibold text-plum mb-1">Data</label>
+                    <p class="text-sxs text-red-600 mt-1" th:if="${#fields.hasErrors('data')}" th:errors="*{data}">Erro</p>
                     <input type="date" id="data" th:field="*{data}"
                            class="w-full border border-olive/50 rounded-md px-3 py-2 text-sm text-taupe focus:outline-none focus:ring-2 focus:ring-eggplant focus:border-eggplant">
+                           
                 </div>
 
                 <div>
                     <label for="descricao" class="block text-sm font-semibold text-plum mb-1">Descrição</label>
-                    <input type="text" id="descricao" th:field="*{descricao}" placeholder="Ex: Pagamento da faculdade" required
+                    <p class="text-xs text-red-600 mt-1" th:if="${#fields.hasErrors('descricao')}" th:errors="*{descricao}">Erro</p>
+                    <input type="text" id="descricao" th:field="*{descricao}" placeholder="Ex: Pagamento da faculdade"
                            class="w-full border border-olive/50 rounded-md px-3 py-2 text-sm text-taupe focus:outline-none focus:ring-2 focus:ring-eggplant focus:border-eggplant">
                 </div>
 
                 <div>
                     <label for="valor" class="block text-sm font-semibold text-plum mb-1">Valor (R$)</label>
+                    <p class="text-xs text-red-600 mt-1" th:if="${#fields.hasErrors('valor')}" th:errors="*{valor}">Erro</p>
                     <input type="number" id="valor" th:field="*{valor}"  placeholder="0,00"
                            class="w-full border border-olive/50 rounded-md px-3 py-2 text-sm text-taupe focus:outline-none focus:ring-2 focus:ring-eggplant focus:border-eggplant">
                 </div>
 
                 <div>
                     <label for="movimento" class="block text-sm font-semibold text-plum mb-1">Movimento</label>
+                    <p class="text-xs text-red-600 mt-1" th:if="${#fields.hasErrors('movimento')}" th:errors="*{movimento}">Erro</p>
                     <select id="movimento" th:field="*{movimento}" required
                             class="w-full border border-olive/50 rounded-md px-3 py-2 text-sm text-taupe focus:outline-none focus:ring-2 focus:ring-eggplant focus:border-eggplant">
                         <option value="" disabled selected>Selecione</option>
@@ -49,6 +54,7 @@
 
                 <div>
                     <label for="categoria" class="block text-sm font-semibold text-plum mb-1">Categoria</label>
+                    <p class="text-xs text-red-600 mt-1" th:if="${#fields.hasErrors('categoria')}" th:errors="*{categoria}">Erro</p>
                     <select id="categoria" th:field="*{categoria}" required
                             class="w-full border border-olive/50 rounded-md px-3 py-2 text-sm text-taupe focus:outline-none focus:ring-2 focus:ring-eggplant focus:border-eggplant">
                         <option value="" disabled selected>Selecione</option>

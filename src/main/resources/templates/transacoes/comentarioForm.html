@@ -1,19 +1,21 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
-      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-      layout:decorate="~{layouts/principal}">
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layouts/principal}">
+
 <body>
     <main layout:fragment="conteudo" class="max-w-md mx-auto px-4 py-10">
         <div class="flex items-center justify-between mb-6">
             <h1 class="text-2xl font-bold text-eggplant">Comentário da Transação</h1>
-            <a th:href="@{/correntistas/contas/{id}(id=${transacao.conta.id})}" class="text-sm text-plum hover:text-eggplant hover:underline">
+            <a th:href="@{/correntistas/contas/{id}(id=${transacao.conta.id})}"
+                class="text-sm text-plum hover:text-eggplant hover:underline">
                 Voltar para a conta
             </a>
         </div>
 
         <div class="bg-white rounded-2xl shadow-md p-8 space-y-4">
             <div class="bg-sage/10 p-4 rounded-lg border border-sage/30 text-sm text-taupe">
-                <p><strong class="text-plum">Transação:</strong> <span th:text="${transacao.descricao}">Descrição</span></p>
+                <p><strong class="text-plum">Transação:</strong> <span th:text="${transacao.descricao}">Descrição</span>
+                </p>
                 <p><strong class="text-plum">Valor:</strong> R$ <span th:text="${transacao.valor}">0.00</span></p>
             </div>
 
@@ -25,21 +27,23 @@
 
                 <div>
                     <label for="texto" class="block text-sm font-semibold text-plum mb-1">Texto do Comentário</label>
-                    <textarea id="texto" th:field="*{texto}" rows="4" placeholder="Escreva detalhes adicionais sobre esta transação..." required
-                              class="w-full border border-olive/50 rounded-md px-3 py-2 text-sm text-taupe focus:outline-none focus:ring-2 focus:ring-eggplant focus:border-eggplant"></textarea>
+                    <textarea id="texto" th:field="*{texto}" rows="4"
+                        placeholder="Escreva detalhes adicionais sobre esta transação..."
+                        class="w-full border border-olive/50 rounded-md px-3 py-2 text-sm text-taupe focus:outline-none focus:ring-2 focus:ring-eggplant focus:border-eggplant"></textarea>
+                    <p class="text-xs text-red-600 mt-1" th:if="${#fields.hasErrors('texto')}" th:errors="*{texto}">Erro
+                    </p>
                 </div>
 
                 <div class="flex gap-3">
                     <button type="submit"
-                            class="flex-1 bg-eggplant hover:bg-plum text-white font-semibold py-2.5 rounded-md transition-colors">
+                        class="flex-1 bg-eggplant hover:bg-plum text-white font-semibold py-2.5 rounded-md transition-colors">
                         Salvar Comentrário
                     </button>
 
                     <!-- Excluir Comentário (UC06) -->
-                    <a th:if="${comentario.id != null}"
-                       th:href="@{/comentarios/excluir/{id}(id=${comentario.id})}"
-                       onclick="return confirm('Tem certeza que deseja excluir este comentário?');"
-                       class="bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 px-4 rounded-md transition-colors text-center">
+                    <a th:if="${comentario.id != null}" th:href="@{/comentarios/excluir/{id}(id=${comentario.id})}"
+                        onclick="return confirm('Tem certeza que deseja excluir este comentário?');"
+                        class="bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 px-4 rounded-md transition-colors text-center">
                         Excluir
                     </a>
                 </div>
@@ -47,4 +51,5 @@
         </div>
     </main>
 </body>
+
 </html>
