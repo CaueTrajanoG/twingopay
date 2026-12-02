@@ -1,15 +1,17 @@
+
 package br.edu.ifpb.pweb2.twingopay.controller;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
@@ -31,6 +33,7 @@ import br.edu.ifpb.pweb2.twingopay.model.Transacao;
 import br.edu.ifpb.pweb2.twingopay.repository.ComentarioRepository;
 import br.edu.ifpb.pweb2.twingopay.repository.ContaRepository;
 import br.edu.ifpb.pweb2.twingopay.repository.CorrentistaRepository;
+import br.edu.ifpb.pweb2.twingopay.repository.TransacaoRepository;
 import jakarta.servlet.http.HttpSession;
 
 @Controller
@@ -49,6 +52,9 @@ public class CorrentistaController {
     @Autowired
     private ContaRepository contaRepository;
 
+    @Autowired
+    private TransacaoRepository transacaoRepository;
+
     @GetMapping("/form")
     public String getForm(Correntista correntista, Model model) {
         model.addAttribute("correntista", correntista);
@@ -56,12 +62,31 @@ public class CorrentistaController {
     }
 
     @GetMapping("/list")
-    public String getList(Model model, HttpSession session) {
+    public String getList(
+            @RequestParam(value = "pagina", defaultValue = "0") int pagina,
+            Model model,
+            HttpSession session) {
+
         Correntista correntista = (Correntista) session.getAttribute("correntistaLogado");
+
         if (correntista == null) {
             return "redirect:/login";
         }
-        model.addAttribute("contas", contaRepository.findByCorrentista_id(correntista.getId()));
+
+        PageRequest pageable = PageRequest.of(
+                Math.max(pagina, 0),
+                10,
+                Sort.by("id").ascending()
+        );
+
+        Page<Conta> contas = contaRepository.findByCorrentista_id(
+                correntista.getId(), pageable
+        );
+
+        model.addAttribute("contas", contas);
+        model.addAttribute("paginaAtual", contas.getNumber());
+        model.addAttribute("totalPaginas", contas.getTotalPages());
+
         return "correntistas/list";
     }
 
@@ -76,17 +101,22 @@ public class CorrentistaController {
     @GetMapping("/contas/{id}")
     public String detalhesConta(
             @PathVariable Integer id,
-            @RequestParam(value = "dataInicio", required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate dataInicio,
-            @RequestParam(value = "dataFim", required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate dataFim,
+            @RequestParam(value = "dataInicio", required = false)
+            @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate dataInicio,
+            @RequestParam(value = "dataFim", required = false)
+            @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate dataFim,
+            @RequestParam(value = "pagina", defaultValue = "0") int pagina,
             HttpSession session,
             Model model) {
 
         Correntista correntista = (Correntista) session.getAttribute("correntistaLogado");
+
         if (correntista == null) {
             return "redirect:/login";
         }
 
         Optional<Conta> contaOpt = contaRepository.findById(id);
+
         if (contaOpt.isEmpty()) {
             throw new RecursoNaoEncontradoException("Conta não encontrada");
         }
@@ -102,46 +132,50 @@ public class CorrentistaController {
             dataInicio = mesAtual.atDay(1);
             dataFim = mesAtual.atEndOfMonth();
         } else if (dataFim == null) {
-            dataFim = YearMonth.from(dataInicio).atEndOfMonth(); // só início: até o fim daquele mês
+            dataFim = YearMonth.from(dataInicio).atEndOfMonth();
         } else if (dataInicio == null) {
-            dataInicio = YearMonth.from(dataFim).atDay(1); // só fim: desde o começo daquele mês
+            dataInicio = YearMonth.from(dataFim).atDay(1);
         }
 
-        if (dataInicio.isAfter(dataFim)) { // datas invertidas, ele desinverte
+        if (dataInicio.isAfter(dataFim)) {
             LocalDate tmp = dataInicio;
             dataInicio = dataFim;
             dataFim = tmp;
         }
 
-        LocalDate inicioFiltro = dataInicio;
-        LocalDate fimFiltro = dataFim;
+        PageRequest pageable = PageRequest.of(
+                Math.max(pagina, 0),
+                10,
+                Sort.by("data").descending()
+        );
 
-        List<Transacao> transacoesFiltradas = conta.getTransacoes();
+        Page<Transacao> transacoes = transacaoRepository.findByConta_IdAndDataBetween(
+                conta.getId(),
+                dataInicio,
+                dataFim,
+                pageable
+        );
 
-        if (inicioFiltro != null && fimFiltro != null) {
-            transacoesFiltradas = transacoesFiltradas.stream()
-                    .filter(t -> t.getData() != null
-                            && !t.getData().isBefore(inicioFiltro)
-                            && !t.getData().isAfter(fimFiltro))
-                    .collect(Collectors.toList());
-        }
-
-        BigDecimal saldoPeriodo = transacoesFiltradas.stream()
-                .map(t -> t.getMovimento() == Movimento.DEBITO ? t.getValor().negate() : t.getValor())
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        model.addAttribute("saldoPeriodo", saldoPeriodo);
+        BigDecimal saldoPeriodo = transacaoRepository.calcularSaldoPeriodo(
+                conta.getId(),
+                dataInicio,
+                dataFim,
+                Movimento.DEBITO
+        );
 
         Map<Integer, Comentario> comentarios = new HashMap<>();
 
-        for (Transacao t : transacoesFiltradas) {
+        for (Transacao t : transacoes.getContent()) {
             comentarioRepository.findByTransacao_Id(t.getId())
                     .ifPresent(comentario -> comentarios.put(t.getId(), comentario));
         }
 
+        model.addAttribute("saldoPeriodo", saldoPeriodo);
         model.addAttribute("comentarios", comentarios);
-
         model.addAttribute("conta", conta);
-        model.addAttribute("transacoes", transacoesFiltradas);
+        model.addAttribute("transacoes", transacoes);
+        model.addAttribute("paginaAtual", transacoes.getNumber());
+        model.addAttribute("totalPaginas", transacoes.getTotalPages());
         model.addAttribute("dataInicio", dataInicio);
         model.addAttribute("dataFim", dataFim);
 
@@ -151,9 +185,11 @@ public class CorrentistaController {
     @GetMapping("/contas/novaConta")
     public String formNovaConta(HttpSession session, Model model) {
         Correntista correntista = (Correntista) session.getAttribute("correntistaLogado");
+
         if (correntista == null) {
             return "redirect:/login";
         }
+
         model.addAttribute("conta", new Conta());
         return "contas/novaConta";
     }

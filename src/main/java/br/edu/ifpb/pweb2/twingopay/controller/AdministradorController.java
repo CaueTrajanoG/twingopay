@@ -1,3 +1,4 @@
+
 package br.edu.ifpb.pweb2.twingopay.controller;
 
 import java.util.Optional;
@@ -18,8 +19,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import br.edu.ifpb.pweb2.twingopay.enuns.Natureza;
-import br.edu.ifpb.pweb2.twingopay.exception.DadosInvalidosException;
-import br.edu.ifpb.pweb2.twingopay.exception.UsuarioDuplicadoException;
 import br.edu.ifpb.pweb2.twingopay.model.Categoria;
 import br.edu.ifpb.pweb2.twingopay.model.Correntista;
 import br.edu.ifpb.pweb2.twingopay.repository.CategoriaRepository;
@@ -30,16 +29,33 @@ import jakarta.validation.Valid;
 @Controller
 @RequestMapping("/admin")
 public class AdministradorController {
+
     @Autowired
     private PasswordEncoder passwordEncoder;
+
     @Autowired
     private CorrentistaRepository correntistaRepository;
+
     @Autowired
     private CategoriaRepository categoriaRepository;
 
     @GetMapping("/list")
-    public String getList(Model model) {
-        model.addAttribute("correntistas", correntistaRepository.findAll());
+    public String getList(
+            @RequestParam(value = "pagina", defaultValue = "0") int pagina,
+            Model model) {
+
+        PageRequest pageable = PageRequest.of(
+                Math.max(pagina, 0),
+                10,
+                Sort.by("id").ascending()
+        );
+
+        Page<Correntista> correntistas = correntistaRepository.findAll(pageable);
+
+        model.addAttribute("correntistas", correntistas);
+        model.addAttribute("paginaAtual", correntistas.getNumber());
+        model.addAttribute("totalPaginas", correntistas.getTotalPages());
+
         return "correntistas/list";
     }
 
@@ -49,14 +65,19 @@ public class AdministradorController {
     }
 
     @PostMapping("/criarCorrentista")
-    public String criarCorrentista(@Valid Correntista correntista, BindingResult result,
+    public String criarCorrentista(
+            @Valid Correntista correntista,
+            BindingResult result,
             @RequestParam(value = "confirmarSenha", required = false) String confirmarSenha,
             RedirectAttributes attr) {
 
-        if (correntista.getUsername() != null && correntistaRepository.existsByUsername(correntista.getUsername())) {
+        if (correntista.getUsername() != null
+                && correntistaRepository.existsByUsername(correntista.getUsername())) {
             result.rejectValue("username", "duplicado", "Este usuário já está em uso.");
         }
-        if (correntista.getSenha() != null && !correntista.getSenha().equals(confirmarSenha)) {
+
+        if (correntista.getSenha() != null
+                && !correntista.getSenha().equals(confirmarSenha)) {
             result.rejectValue("senha", "confirmacao", "As senhas não coincidem.");
         }
 
@@ -66,13 +87,21 @@ public class AdministradorController {
 
         correntista.setSenha(passwordEncoder.encode(correntista.getSenha()));
         correntistaRepository.save(correntista);
-        attr.addFlashAttribute("mensagem", "Correntista '" + correntista.getUsername() + "' cadastrado com sucesso.");
+
+        attr.addFlashAttribute(
+                "mensagem",
+                "Correntista '" + correntista.getUsername() + "' cadastrado com sucesso."
+        );
+
         return "redirect:/admin/painelAdmin";
     }
 
     @PostMapping("/criarCategoria")
-    public String criaCategoria(@Valid Categoria categoria, BindingResult result,
-            RedirectAttributes attr, Model model) {
+    public String criaCategoria(
+            @Valid Categoria categoria,
+            BindingResult result,
+            RedirectAttributes attr,
+            Model model) {
 
         if (categoria.getNome() != null
                 && categoriaRepository.existsByNomeIgnoreCase(categoria.getNome().trim())) {
@@ -86,7 +115,12 @@ public class AdministradorController {
 
         categoria.setNome(categoria.getNome().trim());
         categoriaRepository.save(categoria);
-        attr.addFlashAttribute("mensagem", "Categoria '" + categoria.getNome() + "' cadastrada com sucesso.");
+
+        attr.addFlashAttribute(
+                "mensagem",
+                "Categoria '" + categoria.getNome() + "' cadastrada com sucesso."
+        );
+
         return "redirect:/admin/categorias";
     }
 
@@ -94,30 +128,51 @@ public class AdministradorController {
     public String formNovaCategoria(Model model) {
         Categoria categoria = new Categoria();
         categoria.setAtivo(true);
+
         model.addAttribute("categoria", categoria);
         model.addAttribute("naturezas", Natureza.values());
+
         return "categorias/form";
     }
 
     @GetMapping("/painelAdmin")
-    public String painelAdmin(HttpSession session, Model model) {
+    public String painelAdmin(
+            HttpSession session,
+            @RequestParam(value = "pagina", defaultValue = "0") int pagina,
+            Model model) {
+
         Correntista admin = (Correntista) session.getAttribute("correntistaLogado");
+
         if (admin == null || !admin.isAdmin()) {
             return "redirect:/login";
         }
 
+        PageRequest pageable = PageRequest.of(
+                Math.max(pagina, 0),
+                10,
+                Sort.by("id").ascending()
+        );
+
+        Page<Correntista> correntistas = correntistaRepository.findAll(pageable);
+
         model.addAttribute("admin", admin);
-        model.addAttribute("correntistas", correntistaRepository.findAll());
+        model.addAttribute("correntistas", correntistas);
+        model.addAttribute("paginaAtual", correntistas.getNumber());
+        model.addAttribute("totalPaginas", correntistas.getTotalPages());
+
         return "admin/painelAdmin";
     }
 
     @GetMapping("/correntistas/novo")
     public String formNovoCorrentista(HttpSession session, Model model) {
         Correntista admin = (Correntista) session.getAttribute("correntistaLogado");
+
         if (admin == null || !admin.isAdmin()) {
             return "redirect:/login";
         }
+
         model.addAttribute("correntista", new Correntista());
+
         return "correntistas/form";
     }
 
@@ -127,7 +182,11 @@ public class AdministradorController {
             @RequestParam(value = "pagina", defaultValue = "0") int pagina,
             Model model) {
 
-        PageRequest pageable = PageRequest.of(pagina, 10, Sort.by("ordem").ascending());
+        PageRequest pageable = PageRequest.of(
+                Math.max(pagina, 0),
+                10,
+                Sort.by("ordem").ascending()
+        );
 
         Page<Categoria> categorias = (ativo == null)
                 ? categoriaRepository.findAll(pageable)
@@ -135,34 +194,49 @@ public class AdministradorController {
 
         model.addAttribute("categorias", categorias);
         model.addAttribute("filtroAtivo", ativo);
+
         return "categorias/list";
     }
 
     @GetMapping("/categoria/editar/{id}")
-    public String formEditarCategoria(@PathVariable Integer id, Model model, RedirectAttributes attr) {
+    public String formEditarCategoria(
+            @PathVariable Integer id,
+            Model model,
+            RedirectAttributes attr) {
+
         Optional<Categoria> categoria = categoriaRepository.findById(id);
+
         if (categoria.isEmpty()) {
             attr.addFlashAttribute("erro", "Categoria não encontrada.");
             return "redirect:/admin/categorias";
         }
+
         model.addAttribute("categoria", categoria.get());
         model.addAttribute("naturezas", Natureza.values());
         model.addAttribute("editando", true);
+
         return "categorias/form";
     }
 
     @PostMapping("/categoria/editar/{id}")
-    public String editarCategoria(@PathVariable Integer id, @Valid Categoria categoria, BindingResult result,
-            RedirectAttributes attr, Model model) {
+    public String editarCategoria(
+            @PathVariable Integer id,
+            @Valid Categoria categoria,
+            BindingResult result,
+            RedirectAttributes attr,
+            Model model) {
 
         Optional<Categoria> existente = categoriaRepository.findById(id);
+
         if (existente.isEmpty()) {
             attr.addFlashAttribute("mensagem", "Categoria não encontrada.");
             return "redirect:/admin/categorias";
         }
 
         String nome = categoria.getNome() == null ? "" : categoria.getNome().trim();
-        if (!nome.isEmpty() && !nome.equalsIgnoreCase(existente.get().getNome())
+
+        if (!nome.isEmpty()
+                && !nome.equalsIgnoreCase(existente.get().getNome())
                 && categoriaRepository.existsByNomeIgnoreCase(nome)) {
             result.rejectValue("nome", "duplicado", "Já existe uma categoria com esse nome.");
         }
@@ -171,6 +245,7 @@ public class AdministradorController {
             categoria.setId(id);
             model.addAttribute("naturezas", Natureza.values());
             model.addAttribute("editando", true);
+
             return "categorias/form";
         }
 
@@ -179,17 +254,27 @@ public class AdministradorController {
         atualizada.setOrdem(categoria.getOrdem());
         atualizada.setNatureza(categoria.getNatureza());
         atualizada.setAtivo(categoria.isAtivo());
+
         categoriaRepository.save(atualizada);
 
-        attr.addFlashAttribute("mensagem", "Categoria '" + nome + "' atualizada com sucesso.");
+        attr.addFlashAttribute(
+                "mensagem",
+                "Categoria '" + nome + "' atualizada com sucesso."
+        );
+
         return "redirect:/admin/categorias";
     }
 
     @PostMapping("/correntistas/{id}/bloqueio")
-    public String alternarBloqueio(@PathVariable Integer id, HttpSession session, RedirectAttributes attr) {
+    public String alternarBloqueio(
+            @PathVariable Integer id,
+            HttpSession session,
+            RedirectAttributes attr) {
+
         Correntista admin = (Correntista) session.getAttribute("correntistaLogado");
 
         Optional<Correntista> opt = correntistaRepository.findById(id);
+
         if (opt.isEmpty()) {
             attr.addFlashAttribute("mensagem", "Correntista não encontrado.");
             return "redirect:/admin/painelAdmin";
@@ -205,9 +290,13 @@ public class AdministradorController {
         c.setBloqueado(!c.isBloqueado());
         correntistaRepository.save(c);
 
-        attr.addFlashAttribute("mensagem", "Correntista '" + c.getUsername() + "' "
-                + (c.isBloqueado() ? "bloqueado" : "desbloqueado") + " com sucesso.");
+        attr.addFlashAttribute(
+                "mensagem",
+                "Correntista '" + c.getUsername() + "' "
+                        + (c.isBloqueado() ? "bloqueado" : "desbloqueado")
+                        + " com sucesso."
+        );
+
         return "redirect:/admin/painelAdmin";
     }
-
 }
