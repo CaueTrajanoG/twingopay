@@ -38,6 +38,8 @@ public class Correntista {
     @Size(min = 6, message = "A senha deve ter pelo menos 6 caracteres.")
     private String senha;
 
+    private boolean admin;
+
     public Integer getId() {
         return this.id;
     }

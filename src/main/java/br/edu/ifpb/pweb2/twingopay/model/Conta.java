@@ -15,7 +15,11 @@ import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -35,14 +39,21 @@ public class Conta {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @NotNull
+    @NotBlank(message = "Informe o número da conta.")
+    @Size(max = 20, message = "O número deve ter no máximo 20 caracteres.")
     private String numero;
 
+    @NotBlank(message = "Informe a descrição.")
+    @Size(max = 100, message = "A descrição deve ter no máximo 100 caracteres.")
     private String descricao;
 
+    @NotNull(message = "Selecione o tipo da conta.")
     @Enumerated(EnumType.STRING)
     private TipoConta tipo;
-    private Integer diaFechamento; // tipo cartão
+
+    @Min(value = 1, message = "O dia deve estar entre 1 e 31.")
+    @Max(value = 31, message = "O dia deve estar entre 1 e 31.")
+    private Integer diaFechamento;
 
     @ManyToOne
     private Correntista correntista;
