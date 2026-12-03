@@ -103,7 +103,12 @@
 
                 <tbody>
                     <tr th:each="t : ${transacoes}" class="border-b border-olive/20 hover:bg-sage/10">
-                        <td class="px-4 py-3 text-taupe" th:text="${t.data}">2026-11-16</td>
+
+                        <!-- Data formatada no padrão brasileiro -->
+                        <td class="px-4 py-3 text-taupe"
+                            th:text="${#temporals.format(t.data, 'dd/MM/yyyy')}">
+                            16/11/2026
+                        </td>
 
                         <td class="px-4 py-3">
                             <span class="text-xs font-semibold bg-olive/20 text-plum px-2 py-1 rounded-full"
